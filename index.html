@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5px 色块交互</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #101114;
+      touch-action: none;
+      user-select: none;
+    }
+
+    #grid {
+      display: grid;
+      width: 100vw;
+      height: 100vh;
+      grid-template-columns: repeat(var(--cols), 5px);
+      grid-template-rows: repeat(var(--rows), 5px);
+    }
+
+    .cell {
+      width: 5px;
+      height: 5px;
+      background: #1f2937;
+      transition: background-color 240ms ease;
+    }
+
+    .cell.active {
+      background: hsl(var(--hue), 90%, 60%);
+      transition: none;
+    }
+  </style>
+</head>
+<body>
+  <main id="grid" aria-label="可交互色块网格"></main>
+
+  <script>
+    const grid = document.querySelector('#grid');
+    const size = 5;
+    const activeTimers = new WeakMap();
+
+    let isDrawing = false;
+
+    function buildGrid() {
+      const cols = Math.ceil(window.innerWidth / size);
+      const rows = Math.ceil(window.innerHeight / size);
+      const count = cols * rows;
+
+      grid.style.setProperty('--cols', cols);
+      grid.style.setProperty('--rows', rows);
+      grid.replaceChildren(...Array.from({ length: count }, () => {
+        const cell = document.createElement('span');
+        cell.className = 'cell';
+        return cell;
+      }));
+    }
+
+    function activateCell(cell) {
+      if (!cell?.classList.contains('cell')) {
+        return;
+      }
+
+      const previousTimer = activeTimers.get(cell);
+      if (previousTimer) {
+        window.clearTimeout(previousTimer);
+      }
+
+      cell.style.setProperty('--hue', Math.floor(Math.random() * 360));
+      cell.classList.add('active');
+
+      const timer = window.setTimeout(() => {
+        cell.classList.remove('active');
+        activeTimers.delete(cell);
+      }, 3000);
+
+      activeTimers.set(cell, timer);
+    }
+
+    function activateFromPoint(x, y) {
+      activateCell(document.elementFromPoint(x, y));
+    }
+
+    grid.addEventListener('pointerdown', (event) => {
+      isDrawing = true;
+      grid.setPointerCapture(event.pointerId);
+      activateCell(event.target);
+    });
+
+    grid.addEventListener('pointermove', (event) => {
+      if (!isDrawing) {
+        return;
+      }
+
+      activateFromPoint(event.clientX, event.clientY);
+    });
+
+    grid.addEventListener('pointerup', () => {
+      isDrawing = false;
+    });
+
+    grid.addEventListener('pointercancel', () => {
+      isDrawing = false;
+    });
+
+    window.addEventListener('resize', buildGrid);
+
+    buildGrid();
+  </script>
+</body>
+</html>
